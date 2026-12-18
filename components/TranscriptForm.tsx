@@ -1,17 +1,16 @@
 "use client";
 
-import { useLayoutEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { MAX_TRANSCRIPT_LENGTH } from "@/lib/constants";
 import { EXAMPLES } from "@/lib/examples";
-import { primaryButton } from "./button-styles";
-import { SpinnerIcon } from "./icons";
+import { primaryButton, secondaryButton } from "./button-styles";
+import { ChevronIcon, ClipboardIcon, CloseIcon, FileIcon, SparklesIcon, SpinnerIcon } from "./icons";
 
 type Props = {
   text: string;
   inputError: string | null;
   isLoading: boolean;
   onTextChange: (text: string) => void;
-  onInsertExample: (text: string) => void;
   onSubmit: () => void;
 };
 
@@ -20,22 +19,45 @@ const formatNumber = (value: number) => value.toLocaleString("ru-RU");
 // Поле растёт вместе с текстом до этой высоты, дальше появляется прокрутка.
 const MAX_TEXTAREA_HEIGHT = 400;
 
-export function TranscriptForm({ text, inputError, isLoading, onTextChange, onInsertExample, onSubmit }: Props) {
+export function TranscriptForm({ text, inputError, isLoading, onTextChange, onSubmit }: Props) {
+  const [pasteError, setPasteError] = useState("");
+  const examples = useRef<HTMLDivElement>(null);
   const isTooLong = text.length > MAX_TRANSCRIPT_LENGTH;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Автовысота: сбрасываем высоту и подгоняем под содержимое при каждом изменении текста.
   // useLayoutEffect — чтобы пересчёт случился до отрисовки, без мигания.
   useLayoutEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
+    function fitContent() {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(textarea.scrollHeight, MAX_TEXTAREA_HEIGHT)}px`;
+    }
 
-    textarea.style.height = "auto";
-    const borders = textarea.offsetHeight - textarea.clientHeight;
-    const contentHeight = textarea.scrollHeight + borders;
-    textarea.style.height = `${Math.min(contentHeight, MAX_TEXTAREA_HEIGHT)}px`;
-    textarea.style.overflowY = contentHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
+    fitContent();
+    window.addEventListener("resize", fitContent);
+    return () => window.removeEventListener("resize", fitContent);
   }, [text]);
+
+  function replaceText(value: string) {
+    setPasteError("");
+    onTextChange(value);
+    textareaRef.current?.focus();
+    textareaRef.current?.scrollTo(0, 0);
+  }
+
+  async function pasteText() {
+    try {
+      const value = await navigator.clipboard.readText();
+      if (textareaRef.current?.value || textareaRef.current?.readOnly) return;
+      if (value) replaceText(value);
+      else setPasteError("В буфере обмена нет текста.");
+    } catch {
+      setPasteError("Нет доступа к буферу. Вставьте текст вручную.");
+      textareaRef.current?.focus();
+    }
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,20 +73,33 @@ export function TranscriptForm({ text, inputError, isLoading, onTextChange, onIn
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200 sm:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <label htmlFor="transcript" className="text-sm font-semibold text-stone-800">
+    <form onSubmit={handleSubmit} noValidate className="panel editor">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor="transcript" className="flex items-center gap-2 font-semibold tracking-tight sm:text-lg">
+          <FileIcon className="size-5 text-accent max-[360px]:hidden sm:size-[22px]" />
           Текст встречи
         </label>
-        <div role="group" aria-label="Вставить пример" className="flex flex-wrap items-center gap-2">
-          <span className="sr-only text-xs text-stone-600 sm:not-sr-only">Пример:</span>
+        <button
+          type="button"
+          disabled={isLoading}
+          popoverTarget="examples"
+          className={`${secondaryButton} examples-trigger`}
+        >
+          <span className="sm:hidden">Пример</span>
+          <span className="hidden sm:inline">Вставить пример</span>
+          <ChevronIcon className="size-4" />
+        </button>
+        <div id="examples" popover="auto" ref={examples} className="examples-popup" role="group" aria-label="Примеры встреч">
           {EXAMPLES.map((example) => (
             <button
               key={example.label}
               type="button"
-              onClick={() => onInsertExample(example.text)}
+              onClick={() => {
+                examples.current?.hidePopover();
+                replaceText(example.text);
+              }}
               disabled={isLoading}
-              className="rounded-full bg-teal-50 px-2.5 py-1 text-xs sm:px-3 font-medium text-teal-800 ring-1 ring-teal-200 transition-colors hover:bg-teal-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+              className="block w-full rounded-lg px-3 py-2.5 text-left text-sm hover:bg-soft"
             >
               {example.label}
             </button>
@@ -76,44 +111,59 @@ export function TranscriptForm({ text, inputError, isLoading, onTextChange, onIn
         id="transcript"
         ref={textareaRef}
         value={text}
-        onChange={(event) => onTextChange(event.target.value)}
+        onChange={(event) => {
+          setPasteError("");
+          onTextChange(event.target.value);
+        }}
         onKeyDown={handleKeyDown}
         readOnly={isLoading}
-        rows={6}
+        rows={5}
         placeholder="Вставьте сюда расшифровку или заметки со встречи…"
-        aria-invalid={inputError ? true : undefined}
-        aria-describedby="transcript-meta"
-        className={`mt-3 block w-full resize-none rounded-xl border bg-stone-50/60 px-4 py-3 text-[15px] leading-relaxed text-stone-800 placeholder:text-stone-500 focus:bg-white focus:outline-none focus:ring-2 ${
-          inputError
-            ? "border-rose-300 focus:border-rose-400 focus:ring-rose-200"
-            : "border-stone-200 focus:border-teal-500 focus:ring-teal-100"
-        }`}
+        aria-invalid={inputError || isTooLong ? true : undefined}
+        aria-describedby="transcript-error transcript-count"
+        className="block w-full resize-none leading-relaxed outline-none placeholder:text-placeholder"
       />
 
-      <div id="transcript-meta" className="mt-2 flex min-h-5 items-start justify-between gap-4 text-sm">
-        <p role="alert" className="text-rose-700">
-          {inputError}
+      <div>
+        <p id="transcript-error" role="alert" className="text-sm text-danger empty:hidden mb-3">
+          {inputError || (isTooLong ? "Текст слишком длинный, сократите его" : !text && pasteError)}
         </p>
-        <p className={`shrink-0 tabular-nums ${isTooLong ? "font-medium text-rose-700" : "text-stone-600"}`}>
-          {formatNumber(text.length)} / {formatNumber(MAX_TRANSCRIPT_LENGTH)}
-        </p>
-      </div>
-
-      <div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="hidden text-xs text-stone-600 sm:block">
-          <kbd className="rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 font-sans">Ctrl</kbd> +{" "}
-          <kbd className="rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 font-sans">Enter</kbd> — обработать
-        </p>
-        <button type="submit" disabled={isLoading} className={`${primaryButton} w-full sm:w-auto sm:min-w-40`}>
-          {isLoading ? (
-            <>
-              <SpinnerIcon className="size-4" />
-              Обрабатываем…
-            </>
-          ) : (
-            "Обработать"
-          )}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
+          <div className="flex w-full items-center justify-between gap-4 text-sm text-muted sm:w-auto">
+            {text ? (
+              <button type="button" disabled={isLoading} onClick={() => replaceText("")} className="editor-tool">
+                <CloseIcon className="size-[18px]" />
+                Очистить
+              </button>
+            ) : (
+              <button type="button" aria-label="Вставить из буфера обмена" onClick={pasteText} className="editor-tool">
+                <ClipboardIcon className="size-[17px]" />
+                Вставить
+              </button>
+            )}
+            <span className="hidden h-4 w-px bg-line sm:block" />
+            <span id="transcript-count" className={`tabular-nums ${isTooLong ? "text-danger" : ""}`}>
+              {formatNumber(text.length)} / {formatNumber(MAX_TRANSCRIPT_LENGTH)}
+              <span className="sr-only"> символов</span>
+            </span>
+          </div>
+          <button type="submit" disabled={isLoading} className={`${primaryButton} w-full sm:w-auto sm:min-w-55`}>
+            {isLoading ? (
+              <>
+                <SpinnerIcon className="size-5" />
+                Обрабатываем…
+              </>
+            ) : (
+              <>
+                <SparklesIcon className="size-5" />
+                Обработать
+                <kbd aria-hidden="true" className="ml-1 hidden rounded-md bg-black/10 px-1.5 py-1 font-sans text-xs sm:inline">
+                  Ctrl ↵
+                </kbd>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </form>
   );

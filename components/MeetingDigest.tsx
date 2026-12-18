@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { requestDigest } from "@/lib/api-client";
 import { MAX_TRANSCRIPT_LENGTH } from "@/lib/constants";
 import { loadDraft, saveDraft } from "@/lib/draft-storage";
@@ -13,7 +13,7 @@ import { TranscriptForm } from "./TranscriptForm";
 type Status =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "success"; digest: Digest }
+  | { kind: "success"; digest: Digest; source: string }
   | { kind: "error"; message: string };
 
 export function MeetingDigest() {
@@ -21,6 +21,7 @@ export function MeetingDigest() {
   const [inputError, setInputError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
+  const resultRef = useRef<HTMLDivElement>(null);
   const isLoading = status.kind === "loading";
 
   // Восстанавливаем черновик после загрузки страницы. Читать localStorage можно только
@@ -33,9 +34,19 @@ export function MeetingDigest() {
     if (draft) setText(draft);
   }, []);
 
+  useEffect(() => {
+    if (status.kind === "success" || status.kind === "error") {
+      resultRef.current?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        block: "start",
+      });
+    }
+  }, [status.kind]);
+
   function handleTextChange(value: string) {
     setText(value);
     setInputError(null);
+    if (!value || status.kind === "error") setStatus({ kind: "idle" });
     saveDraft(value);
   }
 
@@ -55,7 +66,7 @@ export function MeetingDigest() {
     setStatus({ kind: "loading" });
     try {
       const digest = await requestDigest(text);
-      setStatus({ kind: "success", digest });
+      setStatus({ kind: "success", digest, source: text });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Что-то пошло не так. Попробуйте ещё раз.";
       setStatus({ kind: "error", message });
@@ -63,21 +74,29 @@ export function MeetingDigest() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <TranscriptForm
         text={text}
         inputError={inputError}
         isLoading={isLoading}
         onTextChange={handleTextChange}
-        onInsertExample={handleTextChange}
         onSubmit={handleSubmit}
       />
 
-      <div aria-live="polite" aria-busy={isLoading}>
+      <div ref={resultRef} className="scroll-mt-6" aria-live="polite" aria-busy={isLoading}>
         {status.kind === "idle" && <EmptyState />}
         {status.kind === "loading" && <ResultSkeleton />}
         {status.kind === "error" && <ErrorState message={status.message} onRetry={handleSubmit} />}
-        {status.kind === "success" && <DigestResult digest={status.digest} />}
+        {status.kind === "success" && (
+          <>
+            {status.source !== text && (
+              <p className="mb-4 rounded-xl bg-tint px-4 py-3 text-sm text-strong">
+                Итоги относятся к предыдущему тексту. Нажмите «Обработать», чтобы обновить их.
+              </p>
+            )}
+            <DigestResult digest={status.digest} />
+          </>
+        )}
       </div>
     </div>
   );

@@ -27,8 +27,8 @@ export function CopyButton({ label, getText }: { label: string; getText: () => s
   }
 
   return (
-    <button type="button" onClick={handleCopy} className={`${secondaryButton} w-full px-3 py-2 sm:w-auto`}>
-      {copyState === "copied" ? <CheckIcon className="size-4 text-teal-700" /> : <CopyIcon className="size-4" />}
+    <button type="button" onClick={handleCopy} className={`${secondaryButton} w-full sm:w-auto`}>
+      {copyState === "copied" ? <CheckIcon className="size-4 text-strong" /> : <CopyIcon className="size-4" />}
       <span aria-live="polite">
         {copyState === "copied" ? "Скопировано" : copyState === "failed" ? "Не удалось скопировать" : label}
       </span>

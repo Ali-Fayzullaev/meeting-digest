@@ -1,28 +1,35 @@
 import { secondaryButton } from "./button-styles";
 import { AlertIcon } from "./icons";
 
-// Состояние «пусто»: результата ещё нет.
 export function EmptyState() {
   return (
-    <div className="rounded-2xl border border-dashed border-stone-300 px-6 py-10 text-center">
-      <p className="font-serif text-lg text-stone-700">Здесь появится результат</p>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-stone-600">
-        Резюме встречи и список задач. Исполнитель и срок — только если их назвали на встрече.
-      </p>
+    <div className="text-center text-muted">
+      <svg viewBox="0 0 100 62" className="mx-auto mb-2 h-14" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
+        <g stroke="currentColor" strokeWidth="1.6" fill="var(--color-panel)" className="text-placeholder">
+          <rect x="24" y="12" width="34" height="41" rx="5" transform="rotate(-14 41 32)" />
+          <g transform="rotate(9 54 32)">
+            <rect x="36" y="8" width="36" height="46" rx="5" />
+            <path d="M44 19h19M44 25h13M44 31h16" opacity=".7" />
+            <path d="m46 41 3 3 7-7" stroke="var(--color-accent)" strokeWidth="2.2" fill="none" />
+          </g>
+        </g>
+        <path d="M79 5q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7M13 27q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5" fill="var(--color-accent)" />
+        <path d="m78 39 6-3m-6 9 5 1M17 13l4 4" stroke="var(--color-accent)" strokeWidth="1.8" />
+      </svg>
+      <p className="text-sm">Здесь появятся резюме и задачи</p>
     </div>
   );
 }
 
-// Состояние «загрузка»: скелетон в форме будущего результата.
 export function ResultSkeleton() {
   return (
     <div className="space-y-4" aria-hidden="true">
       {[3, 2].map((lines, card) => (
-        <div key={card} className="animate-pulse rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200 sm:p-6">
-          <div className="h-5 w-40 rounded-md bg-stone-200" />
+        <div key={card} className="panel motion-safe:animate-pulse">
+          <div className="h-5 w-40 rounded-md bg-line" />
           <div className="mt-4 space-y-2.5">
             {Array.from({ length: lines }, (_, line) => (
-              <div key={line} className={`h-3.5 rounded-md bg-stone-100 ${line === lines - 1 ? "w-2/3" : "w-full"}`} />
+              <div key={line} className={`h-3.5 rounded-md bg-soft ${line === lines - 1 ? "w-2/3" : "w-full"}`} />
             ))}
           </div>
         </div>
@@ -31,14 +38,13 @@ export function ResultSkeleton() {
   );
 }
 
-// Состояние «ошибка»: понятный текст и кнопка «Повторить».
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="motion-safe:animate-fade-up flex flex-col gap-4 rounded-2xl bg-rose-50 p-5 ring-1 ring-rose-200 sm:flex-row sm:items-center sm:p-6">
-      <AlertIcon className="hidden size-6 shrink-0 text-rose-600 sm:block" />
+    <div role="alert" className="panel motion-safe:animate-fade-up flex flex-col gap-4 sm:flex-row sm:items-center">
+      <AlertIcon className="hidden size-6 shrink-0 text-danger sm:block" />
       <div className="flex-1">
-        <p className="font-semibold text-rose-900">Не получилось обработать встречу</p>
-        <p className="mt-1 text-sm text-rose-800">{message}</p>
+        <p className="font-semibold text-danger">Не получилось обработать встречу</p>
+        <p className="mt-1 text-sm text-secondary">{message}</p>
       </div>
       <button type="button" onClick={onRetry} className={secondaryButton}>
         Повторить
