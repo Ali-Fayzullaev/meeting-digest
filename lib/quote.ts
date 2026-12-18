@@ -5,9 +5,14 @@ function normalize(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-// Модель может обернуть цитату в кавычки. Снимаем их перед сравнением.
+const QUOTE_CHARS = `"'«»„“”`;
+
+// Модель может обернуть цитату в кавычки. Снимаем их, только если они стоят с обеих сторон:
+// у цитаты «страница "О нас"» последняя кавычка — часть текста, её трогать нельзя.
 function stripQuotes(text: string): string {
-  return text.trim().replace(/^["'«»„“”]+|["'«»„“”]+$/g, "");
+  const trimmed = text.trim();
+  const isWrapped = trimmed.length >= 2 && QUOTE_CHARS.includes(trimmed[0]) && QUOTE_CHARS.includes(trimmed.at(-1)!);
+  return isWrapped ? trimmed.slice(1, -1) : trimmed;
 }
 
 // Возвращает цитату, если она действительно есть в тексте встречи, иначе null.
