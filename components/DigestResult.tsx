@@ -1,46 +1,20 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { digestToText, NO_TASKS_TEXT } from "@/lib/digest-text";
 import type { Digest } from "@/lib/schema";
-import { secondaryButton } from "./button-styles";
-import { CalendarIcon, CheckIcon, CopyIcon, UserIcon } from "./icons";
-
-type CopyState = "idle" | "copied" | "failed";
+import { CopyButton } from "./CopyButton";
+import { CalendarIcon, UserIcon } from "./icons";
 
 export function DigestResult({ digest }: { digest: Digest }) {
-  const [copyState, setCopyState] = useState<CopyState>("idle");
-
-  // Через пару секунд возвращаем кнопке обычный вид.
-  useEffect(() => {
-    if (copyState === "idle") return;
-    const timer = setTimeout(() => setCopyState("idle"), 2000);
-    return () => clearTimeout(timer);
-  }, [copyState]);
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(digestToText(digest));
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-  }
-
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap justify-end gap-2">
+        <CopyButton label="Скопировать результат" getText={() => digestToText(digest, { includeQuotes: true })} />
+        <CopyButton label="Скопировать как список" getText={() => digestToText(digest)} />
+      </div>
+
       <section aria-labelledby="summary-heading" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200 sm:p-6">
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="summary-heading" className="font-serif text-xl font-semibold text-stone-900">
-            Резюме встречи
-          </h2>
-          <button type="button" onClick={handleCopy} className={`${secondaryButton} px-3 py-2`}>
-            {copyState === "copied" ? <CheckIcon className="size-4 text-teal-700" /> : <CopyIcon className="size-4" />}
-            <span>
-              {copyState === "copied" ? "Скопировано" : copyState === "failed" ? "Не удалось" : "Скопировать результат"}
-            </span>
-          </button>
-        </div>
+        <h2 id="summary-heading" className="font-serif text-xl font-semibold text-stone-900">
+          Резюме встречи
+        </h2>
         <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-stone-700">{digest.summary}</p>
       </section>
 
@@ -65,6 +39,11 @@ export function DigestResult({ digest }: { digest: Digest }) {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[15px] leading-relaxed text-stone-800">{task.title}</p>
+                  {task.quote && (
+                    <p className="mt-0.5 text-xs leading-relaxed text-stone-500">
+                      <span className="sr-only">Цитата из встречи: </span>«{task.quote}»
+                    </p>
+                  )}
                   {(task.assignee || task.deadline) && (
                     <div className="mt-1.5 flex flex-wrap gap-2">
                       {task.assignee && (

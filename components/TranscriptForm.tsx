@@ -2,6 +2,7 @@
 
 import type { FormEvent, KeyboardEvent } from "react";
 import { MAX_TRANSCRIPT_LENGTH } from "@/lib/constants";
+import { EXAMPLES } from "@/lib/examples";
 import { primaryButton } from "./button-styles";
 import { SpinnerIcon } from "./icons";
 
@@ -10,7 +11,7 @@ type Props = {
   inputError: string | null;
   isLoading: boolean;
   onTextChange: (text: string) => void;
-  onInsertExample: () => void;
+  onInsertExample: (text: string) => void;
   onSubmit: () => void;
 };
 
@@ -34,18 +35,24 @@ export function TranscriptForm({ text, inputError, isLoading, onTextChange, onIn
 
   return (
     <form onSubmit={handleSubmit} noValidate className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200 sm:p-6">
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label htmlFor="transcript" className="text-sm font-semibold text-stone-800">
           Текст встречи
         </label>
-        <button
-          type="button"
-          onClick={onInsertExample}
-          disabled={isLoading}
-          className="rounded-md text-sm font-medium text-teal-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50"
-        >
-          Вставить пример
-        </button>
+        <div role="group" aria-label="Вставить пример" className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-stone-500">Пример:</span>
+          {EXAMPLES.map((example) => (
+            <button
+              key={example.label}
+              type="button"
+              onClick={() => onInsertExample(example.text)}
+              disabled={isLoading}
+              className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200 transition-colors hover:bg-teal-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+            >
+              {example.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <textarea

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { requestDigest } from "@/lib/api-client";
-import { EXAMPLE_TRANSCRIPT, MAX_TRANSCRIPT_LENGTH } from "@/lib/constants";
+import { MAX_TRANSCRIPT_LENGTH } from "@/lib/constants";
+import { loadDraft, saveDraft } from "@/lib/draft-storage";
 import type { Digest } from "@/lib/schema";
 import { DigestResult } from "./DigestResult";
 import { EmptyState, ErrorState, ResultSkeleton } from "./ResultStates";
@@ -22,13 +23,20 @@ export function MeetingDigest() {
 
   const isLoading = status.kind === "loading";
 
+  // Восстанавливаем черновик после загрузки страницы. Читать localStorage можно только
+  // в браузере, поэтому делаем это в эффекте, а не в начальном значении useState.
+  useEffect(() => {
+    const draft = loadDraft();
+    // Правило против setState в эффекте здесь не подходит: это однократная синхронизация
+    // с внешним хранилищем, и без эффекта серверный HTML не совпал бы с клиентским.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (draft) setText(draft);
+  }, []);
+
   function handleTextChange(value: string) {
     setText(value);
     setInputError(null);
-  }
-
-  function handleInsertExample() {
-    handleTextChange(EXAMPLE_TRANSCRIPT);
+    saveDraft(value);
   }
 
   async function handleSubmit() {
@@ -61,7 +69,7 @@ export function MeetingDigest() {
         inputError={inputError}
         isLoading={isLoading}
         onTextChange={handleTextChange}
-        onInsertExample={handleInsertExample}
+        onInsertExample={handleTextChange}
         onSubmit={handleSubmit}
       />
 
