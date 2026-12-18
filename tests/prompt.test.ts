@@ -21,8 +21,15 @@ describe("SYSTEM_PROMPT", () => {
     expect(SYSTEM_PROMPT).toContain('"tasks"');
   });
 
-  it("содержит три примера, и каждый ответ проходит zod-схему", () => {
-    expect(examples).toHaveLength(3);
+  it("содержит четыре примера, и каждый ответ проходит zod-схему", () => {
+    expect(examples).toHaveLength(4);
+  });
+
+  it("дата демо и дедлайн клиента остаются в резюме без срока у задачи", () => {
+    const { summary, tasks } = exampleAbout("Демо");
+    expect(summary).toContain("12 мая");
+    expect(summary).toContain("20 мая");
+    expect(tasks).toMatchObject([{ assignee: "Ира", deadline: null }]);
   });
 
   it("цитаты в примерах дословно есть в тексте встречи", () => {
