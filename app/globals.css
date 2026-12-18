@@ -97,6 +97,7 @@ button:focus-visible {
 }
 
 .waves {
+  overflow: clip;
   position: absolute;
   z-index: -1;
   top: -9.5rem;
@@ -210,4 +211,95 @@ button:focus-visible {
     margin-top: 1rem;
     min-height: 9rem;
   }
+}
+
+.export-trigger {
+  anchor-name: --export;
+}
+
+.export-popup {
+  position-anchor: --export;
+  width: min(13rem, 90vw);
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.task-box {
+  @apply mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-placeholder bg-panel text-transparent
+    peer-checked:border-strong peer-checked:bg-strong peer-checked:text-panel peer-focus-visible:outline-2
+    peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent;
+}
+
+.avatar {
+  @apply -ml-1 grid size-5 shrink-0 place-items-center rounded-full bg-ink text-[10px] font-semibold text-paper;
+}
+
+.equalizer {
+  display: flex;
+  align-items: center;
+  height: 1.25rem;
+  gap: 2px;
+}
+
+.equalizer i {
+  height: 80%;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.equalizer i:nth-child(odd) { height: 45%; }
+.equalizer i:nth-child(3) { height: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .waves svg {
+    animation: drift 8s ease-in-out infinite alternate;
+  }
+
+  [data-loading="true"] .waves {
+    animation: listening 1.6s ease-in-out infinite alternate;
+  }
+
+  .equalizer i { animation: sound .6s ease-in-out infinite alternate; }
+  .equalizer i:nth-child(2) { animation-delay: -.3s; }
+  .equalizer i:nth-child(3) { animation-delay: -.45s; }
+  .equalizer i:nth-child(4) { animation-delay: -.15s; }
+  .equalizer i:nth-child(5) { animation-delay: -.5s; }
+
+  body, .panel, .source-bar, .task-box, .avatar, .header-action, .editor-tool {
+    transition: color .18s, background-color .18s, border-color .18s, box-shadow .18s;
+  }
+
+  .drawer[open] { animation: slide-in .24s ease-out; }
+  dialog.panel[open], .examples-popup:popover-open, .peer:checked + .task-box svg {
+    animation: pop-in .16s ease-out;
+  }
+
+  #source:not([hidden]) { animation: fade-up .22s ease-out; }
+  button:active:enabled { scale: .98; }
+}
+
+@keyframes drift {
+  from { transform: scale(1.01, .96) translateY(-2%); }
+  to { transform: scale(1.05, 1.05) translateY(3%); }
+}
+
+@keyframes listening {
+  from { transform: translateX(-50%) scaleY(.84); }
+  to { transform: translateX(-50%) scaleY(1.2); }
+}
+
+@keyframes sound {
+  from { transform: scaleY(.35); }
+  to { transform: scaleY(1.15); }
+}
+
+@keyframes slide-in {
+  from { transform: translateX(100%); }
+}
+
+@keyframes pop-in {
+  from { opacity: .3; transform: scale(.95); }
 }

@@ -1,5 +1,5 @@
 import { secondaryButton } from "./button-styles";
-import { AlertIcon } from "./icons";
+import { AlertIcon, CheckIcon } from "./icons";
 
 export function EmptyState() {
   return (
@@ -23,17 +23,22 @@ export function EmptyState() {
 
 export function ResultSkeleton() {
   return (
-    <div className="space-y-4" aria-hidden="true">
-      {[3, 2].map((lines, card) => (
-        <div key={card} className="panel motion-safe:animate-pulse">
-          <div className="h-5 w-40 rounded-md bg-line" />
-          <div className="mt-4 space-y-2.5">
-            {Array.from({ length: lines }, (_, line) => (
-              <div key={line} className={`h-3.5 rounded-md bg-soft ${line === lines - 1 ? "w-2/3" : "w-full"}`} />
-            ))}
-          </div>
-        </div>
-      ))}
+    <div role="status" className="panel motion-safe:animate-fade-up">
+      <div className="flex items-center justify-center gap-2 text-xs text-muted sm:gap-4 sm:text-sm">
+        <span className="flex items-center gap-1"><CheckIcon className="size-4 text-strong" />Текст</span>
+        <span className="h-px w-4 bg-line sm:w-12" />
+        <span className="flex items-center gap-2 font-semibold text-strong">
+          <span className="equalizer" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+          Анализ
+        </span>
+        <span className="h-px w-4 bg-line sm:w-12" />
+        Итоги
+      </div>
+      <p className="mt-3 text-center text-sm text-muted">Выделяем главное и собираем задачи…</p>
+      <div className="mt-5 space-y-2.5 motion-safe:animate-pulse" aria-hidden="true">
+        <div className="h-3 rounded-md bg-soft" />
+        <div className="h-3 w-2/3 rounded-md bg-soft" />
+      </div>
     </div>
   );
 }

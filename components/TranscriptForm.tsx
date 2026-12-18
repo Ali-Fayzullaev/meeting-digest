@@ -10,6 +10,7 @@ type Props = {
   text: string;
   inputError: string | null;
   isLoading: boolean;
+  expanded?: boolean;
   onTextChange: (text: string) => void;
   onSubmit: () => void;
 };
@@ -19,7 +20,7 @@ const formatNumber = (value: number) => value.toLocaleString("ru-RU");
 // Поле растёт вместе с текстом до этой высоты, дальше появляется прокрутка.
 const MAX_TEXTAREA_HEIGHT = 400;
 
-export function TranscriptForm({ text, inputError, isLoading, onTextChange, onSubmit }: Props) {
+export function TranscriptForm({ text, inputError, isLoading, expanded, onTextChange, onSubmit }: Props) {
   const [pasteError, setPasteError] = useState("");
   const examples = useRef<HTMLDivElement>(null);
   const isTooLong = text.length > MAX_TRANSCRIPT_LENGTH;
@@ -38,7 +39,7 @@ export function TranscriptForm({ text, inputError, isLoading, onTextChange, onSu
     fitContent();
     window.addEventListener("resize", fitContent);
     return () => window.removeEventListener("resize", fitContent);
-  }, [text]);
+  }, [text, expanded]);
 
   function replaceText(value: string) {
     setPasteError("");
