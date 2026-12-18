@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_TRANSCRIPT_LENGTH } from "@/lib/constants";
 import { summarizeTranscript } from "@/lib/deepseek";
 import { DigestError } from "@/lib/errors";
+import { readJson, retryAfter } from "@/lib/request-limits";
 
 // Запас по времени для Vercel: сам запрос к модели ограничен 30 секундами.
 export const maxDuration = 60;
@@ -13,11 +14,20 @@ function errorResponse(message: string, status: number) {
 }
 
 export async function POST(request: Request) {
+  const wait = retryAfter(request.headers);
+  if (wait) {
+    return Response.json(
+      { error: `Слишком много запросов. Лимит — 10 в минуту. Повторите через ${wait} с.` },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
-    return errorResponse("Некорректный запрос: ожидается JSON.", 400);
+    body = await readJson(request);
+  } catch (error) {
+    if (error instanceof DigestError) return errorResponse(error.message, error.status);
+    return errorResponse("Не удалось прочитать запрос.", 400);
   }
 
   const parsed = RequestSchema.safeParse(body);

@@ -1,11 +1,10 @@
-import type { Digest } from "./schema";
+import { DigestSchema, type Digest } from "./schema";
 
-// Чуть больше, чем maxDuration на сервере, чтобы сервер успел вернуть свою ошибку.
 const CLIENT_TIMEOUT_MS = 65_000;
 
-// Запрос с клиента к нашему серверу. При ошибке бросает Error с понятным текстом.
 export async function requestDigest(text: string): Promise<Digest> {
   let response: Response;
+  let body: string;
   try {
     response = await fetch("/api/summarize", {
       method: "POST",
@@ -13,29 +12,33 @@ export async function requestDigest(text: string): Promise<Digest> {
       body: JSON.stringify({ text }),
       signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
     });
+    body = await response.text();
   } catch (error) {
     if (error instanceof DOMException && error.name === "TimeoutError") {
       throw new Error("Сервер не ответил вовремя. Попробуйте ещё раз.");
     }
-    throw new Error("Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.");
+    throw new Error("Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.");
   }
 
-  // Тело может быть не JSON, например страница ошибки хостинга.
-  const data: unknown = await response.json().catch(() => null);
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch {
+    // Прокси может вернуть HTML или пустую страницу вместо JSON.
+    data = null;
+  }
 
   if (!response.ok) {
-    throw new Error(readErrorMessage(data) ?? `Ошибка сервера (код ${response.status}). Попробуйте ещё раз.`);
+    if (data && typeof data === "object" && "error" in data && typeof data.error === "string" && data.error.trim()) {
+      throw new Error(data.error);
+    }
+    if (response.status === 504) throw new Error("Сервер не ответил вовремя. Попробуйте ещё раз.");
+    if (response.status === 413) throw new Error("Запрос слишком большой. Сократите текст встречи.");
+    if (response.status === 429) throw new Error("Слишком много запросов. Повторите через минуту.");
+    throw new Error("Сервис временно недоступен. Попробуйте ещё раз позже.");
   }
-  if (!data) {
-    throw new Error("Сервер вернул пустой ответ. Попробуйте ещё раз.");
-  }
-  // Сервер уже проверил ответ модели через zod.
-  return data as Digest;
-}
 
-function readErrorMessage(data: unknown): string | null {
-  if (data && typeof data === "object" && "error" in data && typeof data.error === "string") {
-    return data.error;
-  }
-  return null;
+  const result = DigestSchema.safeParse(data);
+  if (!result.success) throw new Error("Сервер вернул ответ в неожиданном формате. Попробуйте ещё раз.");
+  return result.data;
 }

@@ -19,7 +19,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 export async function summarizeTranscript(transcript: string): Promise<Digest> {
   const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) {
-    throw new DigestError("Сервер не настроен: не задан ключ DeepSeek.", 500);
+    throw new DigestError("На сервере не задан ключ DeepSeek. Сообщите об этом владельцу сайта.", 500);
   }
 
   const client = new OpenAI({
@@ -60,13 +60,13 @@ function toDigestError(error: unknown): DigestError {
     return new DigestError("Не удалось связаться с DeepSeek. Попробуйте позже.", 502);
   }
   if (error instanceof AuthenticationError) {
-    return new DigestError("DeepSeek отклонил API-ключ. Проверьте настройки сервера.", 502);
+    return new DigestError("DeepSeek отклонил API-ключ. Сообщите об этом владельцу сайта.", 502);
   }
   if (error instanceof RateLimitError) {
     return new DigestError("Слишком много запросов к DeepSeek. Подождите немного и повторите.", 429);
   }
   if (error instanceof APIError) {
-    return new DigestError(`DeepSeek вернул ошибку (код ${error.status ?? "неизвестен"}). Попробуйте позже.`, 502);
+    return new DigestError("DeepSeek не смог обработать встречу. Попробуйте ещё раз позже.", 502);
   }
   return new DigestError("Не удалось обработать встречу. Попробуйте ещё раз.", 500);
 }
