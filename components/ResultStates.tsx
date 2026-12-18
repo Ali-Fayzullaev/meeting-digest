@@ -6,7 +6,7 @@ export function EmptyState() {
   return (
     <div className="rounded-2xl border border-dashed border-stone-300 px-6 py-10 text-center">
       <p className="font-serif text-lg text-stone-700">Здесь появится результат</p>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-stone-500">
+      <p className="mx-auto mt-1 max-w-sm text-sm text-stone-600">
         Резюме встречи и список задач. Исполнитель и срок — только если их назвали на встрече.
       </p>
     </div>
@@ -34,7 +34,7 @@ export function ResultSkeleton() {
 // Состояние «ошибка»: понятный текст и кнопка «Повторить».
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="flex flex-col gap-4 rounded-2xl bg-rose-50 p-5 ring-1 ring-rose-200 sm:flex-row sm:items-center sm:p-6">
+    <div role="alert" className="motion-safe:animate-fade-up flex flex-col gap-4 rounded-2xl bg-rose-50 p-5 ring-1 ring-rose-200 sm:flex-row sm:items-center sm:p-6">
       <AlertIcon className="hidden size-6 shrink-0 text-rose-600 sm:block" />
       <div className="flex-1">
         <p className="font-semibold text-rose-900">Не получилось обработать встречу</p>

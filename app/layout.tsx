@@ -13,7 +13,7 @@ const lora = Lora({
 });
 
 export const metadata: Metadata = {
-  title: "Meeting Digest — итоги встречи",
+  title: "Meeting Digest",
   description: "Краткое резюме и список задач по расшифровке встречи.",
 };
 

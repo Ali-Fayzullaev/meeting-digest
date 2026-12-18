@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent, KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
 import { MAX_TRANSCRIPT_LENGTH } from "@/lib/constants";
 import { EXAMPLES } from "@/lib/examples";
 import { primaryButton } from "./button-styles";
@@ -17,8 +17,25 @@ type Props = {
 
 const formatNumber = (value: number) => value.toLocaleString("ru-RU");
 
+// Поле растёт вместе с текстом до этой высоты, дальше появляется прокрутка.
+const MAX_TEXTAREA_HEIGHT = 400;
+
 export function TranscriptForm({ text, inputError, isLoading, onTextChange, onInsertExample, onSubmit }: Props) {
   const isTooLong = text.length > MAX_TRANSCRIPT_LENGTH;
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Автовысота: сбрасываем высоту и подгоняем под содержимое при каждом изменении текста.
+  // useLayoutEffect — чтобы пересчёт случился до отрисовки, без мигания.
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    textarea.style.height = "auto";
+    const borders = textarea.offsetHeight - textarea.clientHeight;
+    const contentHeight = textarea.scrollHeight + borders;
+    textarea.style.height = `${Math.min(contentHeight, MAX_TEXTAREA_HEIGHT)}px`;
+    textarea.style.overflowY = contentHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
+  }, [text]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,14 +57,14 @@ export function TranscriptForm({ text, inputError, isLoading, onTextChange, onIn
           Текст встречи
         </label>
         <div role="group" aria-label="Вставить пример" className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-stone-500">Пример:</span>
+          <span className="sr-only text-xs text-stone-600 sm:not-sr-only">Пример:</span>
           {EXAMPLES.map((example) => (
             <button
               key={example.label}
               type="button"
               onClick={() => onInsertExample(example.text)}
               disabled={isLoading}
-              className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200 transition-colors hover:bg-teal-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+              className="rounded-full bg-teal-50 px-2.5 py-1 text-xs sm:px-3 font-medium text-teal-800 ring-1 ring-teal-200 transition-colors hover:bg-teal-100 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
             >
               {example.label}
             </button>
@@ -57,15 +74,16 @@ export function TranscriptForm({ text, inputError, isLoading, onTextChange, onIn
 
       <textarea
         id="transcript"
+        ref={textareaRef}
         value={text}
         onChange={(event) => onTextChange(event.target.value)}
         onKeyDown={handleKeyDown}
         readOnly={isLoading}
-        rows={10}
+        rows={6}
         placeholder="Вставьте сюда расшифровку или заметки со встречи…"
         aria-invalid={inputError ? true : undefined}
         aria-describedby="transcript-meta"
-        className={`mt-3 block w-full resize-y rounded-xl border bg-stone-50/60 px-4 py-3 text-[15px] leading-relaxed text-stone-800 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 ${
+        className={`mt-3 block w-full resize-none rounded-xl border bg-stone-50/60 px-4 py-3 text-[15px] leading-relaxed text-stone-800 placeholder:text-stone-500 focus:bg-white focus:outline-none focus:ring-2 ${
           inputError
             ? "border-rose-300 focus:border-rose-400 focus:ring-rose-200"
             : "border-stone-200 focus:border-teal-500 focus:ring-teal-100"
@@ -76,13 +94,13 @@ export function TranscriptForm({ text, inputError, isLoading, onTextChange, onIn
         <p role="alert" className="text-rose-700">
           {inputError}
         </p>
-        <p className={`shrink-0 tabular-nums ${isTooLong ? "font-medium text-rose-700" : "text-stone-500"}`}>
+        <p className={`shrink-0 tabular-nums ${isTooLong ? "font-medium text-rose-700" : "text-stone-600"}`}>
           {formatNumber(text.length)} / {formatNumber(MAX_TRANSCRIPT_LENGTH)}
         </p>
       </div>
 
       <div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="hidden text-xs text-stone-500 sm:block">
+        <p className="hidden text-xs text-stone-600 sm:block">
           <kbd className="rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 font-sans">Ctrl</kbd> +{" "}
           <kbd className="rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 font-sans">Enter</kbd> — обработать
         </p>
