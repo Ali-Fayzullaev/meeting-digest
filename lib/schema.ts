@@ -11,6 +11,8 @@ export const TaskSchema = z.object({
   title: z.string().trim().min(1),
   assignee: optionalText,
   deadline: optionalText,
+  // Фраза из текста встречи, на которой основана задача. Сервер проверяет её отдельно.
+  quote: optionalText,
 });
 
 export const DigestSchema = z.object({

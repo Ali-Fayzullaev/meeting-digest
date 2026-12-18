@@ -5,8 +5,8 @@ import { DigestSchema, parseDigest } from "@/lib/schema";
 const validDigest = {
   summary: "Договорились выпустить первую версию в пятницу.",
   tasks: [
-    { title: "Подготовить макет", assignee: "Аня", deadline: null },
-    { title: "Проверить форму", assignee: "Борис", deadline: null },
+    { title: "Подготовить макет", assignee: "Аня", deadline: null, quote: "Аня подготовит макет" },
+    { title: "Проверить форму", assignee: "Борис", deadline: null, quote: null },
   ],
 };
 
@@ -24,7 +24,23 @@ describe("DigestSchema", () => {
       summary: "Итоги.",
       tasks: [{ title: "Сделать отчёт", assignee: "", deadline: "  " }],
     });
-    expect(result.tasks[0]).toEqual({ title: "Сделать отчёт", assignee: null, deadline: null });
+    expect(result.tasks[0]).toEqual({ title: "Сделать отчёт", assignee: null, deadline: null, quote: null });
+  });
+
+  it("ставит quote: null, если модель не прислала цитату", () => {
+    const result = DigestSchema.parse({
+      summary: "Итоги.",
+      tasks: [{ title: "Сделать отчёт", assignee: null, deadline: null }],
+    });
+    expect(result.tasks[0].quote).toBeNull();
+  });
+
+  it("отклоняет цитату неверного типа", () => {
+    const result = DigestSchema.safeParse({
+      summary: "Итоги.",
+      tasks: [{ title: "Макет", assignee: null, deadline: null, quote: ["фраза"] }],
+    });
+    expect(result.success).toBe(false);
   });
 
   it("отклоняет ответ без summary", () => {

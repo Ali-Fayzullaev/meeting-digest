@@ -67,7 +67,7 @@ describe("POST /api/summarize: ответ модели", () => {
   it("возвращает резюме и задачи", async () => {
     const digest = {
       summary: "Договорились выпустить первую версию в пятницу.",
-      tasks: [{ title: "Подготовить макет", assignee: "Аня", deadline: null }],
+      tasks: [{ title: "Подготовить макет", assignee: "Аня", deadline: null, quote: "Аня подготовит макет" }],
     };
     modelReturns(JSON.stringify(digest));
 
@@ -75,6 +75,24 @@ describe("POST /api/summarize: ответ модели", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(digest);
+  });
+
+  it("убирает цитату, которой нет в тексте встречи", async () => {
+    modelReturns(
+      JSON.stringify({
+        summary: "Итоги.",
+        tasks: [
+          { title: "Подготовить макет", assignee: "Аня", deadline: null, quote: "АНЯ  подготовит макет" },
+          { title: "Проверить форму", assignee: "Борис", deadline: null, quote: "Борис проверит форму к пятнице" },
+        ],
+      }),
+    );
+
+    const response = await postText("Аня подготовит макет. Борис проверит форму.");
+    const { tasks } = await response.json();
+
+    expect(tasks[0].quote).toBe("АНЯ  подготовит макет");
+    expect(tasks[1].quote).toBeNull();
   });
 
   it("включает JSON-режим и передаёт текст встречи", async () => {

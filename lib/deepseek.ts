@@ -7,6 +7,7 @@ import OpenAI, {
 } from "openai";
 import { DigestError } from "./errors";
 import { buildUserMessage, SYSTEM_PROMPT } from "./prompt";
+import { verifyQuotes } from "./quote";
 import { parseDigest, type Digest } from "./schema";
 
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
@@ -46,7 +47,7 @@ export async function summarizeTranscript(transcript: string): Promise<Digest> {
     throw toDigestError(error);
   }
 
-  return parseDigest(content);
+  return verifyQuotes(parseDigest(content), transcript);
 }
 
 // Переводит ошибки SDK в сообщения для пользователя.

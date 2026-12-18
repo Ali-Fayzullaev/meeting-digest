@@ -2,8 +2,14 @@ import type { Digest } from "./schema";
 
 export const NO_TASKS_TEXT = "На встрече задачи не обсуждались";
 
-// Превращает результат в обычный текст для кнопки «Скопировать результат».
-export function digestToText(digest: Digest): string {
+type Options = {
+  // true — под каждой задачей добавляется цитата из встречи (кнопка «Скопировать результат»).
+  // false — только резюме и список задач (кнопка «Скопировать как список»).
+  includeQuotes?: boolean;
+};
+
+// Превращает результат в обычный текст для копирования.
+export function digestToText(digest: Digest, { includeQuotes = false }: Options = {}): string {
   const lines = ["Резюме встречи", digest.summary, "", "Задачи"];
 
   if (digest.tasks.length === 0) {
@@ -18,6 +24,10 @@ export function digestToText(digest: Digest): string {
 
     const suffix = details.length > 0 ? ` (${details.join(", ")})` : "";
     lines.push(`${index + 1}. ${task.title}${suffix}`);
+
+    if (includeQuotes && task.quote) {
+      lines.push(`   «${task.quote}»`);
+    }
   });
 
   return lines.join("\n");
