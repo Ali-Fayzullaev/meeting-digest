@@ -30,7 +30,7 @@ export function MeetingDigest({ waves, children }: { waves: ReactNode; children:
   const current = status.kind === "success" ? history.find((item) => item.id === status.id) : undefined;
   const archived = status.kind === "success" && status.archived;
 
-  const keepDraft = archived || (current && current.source !== text);
+  const editorText = archived && current ? current.source : text;
 
   useEffect(() => {
     // Восстанавливаем локальные данные только после гидратации.
@@ -74,25 +74,27 @@ export function MeetingDigest({ waves, children }: { waves: ReactNode; children:
     setText(value);
     setInputError(null);
     if (!value || status.kind === "error") setStatus({ kind: "idle" });
+    else if (status.kind === "success" && status.archived) setStatus({ ...status, archived: false });
     saveDraft(value);
   }
 
   async function handleSubmit() {
     if (isLoading) return;
-    if (!text.trim()) {
+    if (!editorText.trim()) {
       setInputError("Вставьте текст встречи");
       return;
     }
-    if (text.length > MAX_TRANSCRIPT_LENGTH) {
+    if (editorText.length > MAX_TRANSCRIPT_LENGTH) {
       setInputError("Текст слишком длинный, сократите его");
       return;
     }
 
+    if (archived) handleTextChange(editorText);
     setStatus({ kind: "loading" });
     try {
-      const digest = await requestDigest(text);
+      const digest = await requestDigest(editorText);
       const createdAt = new Date().toISOString();
-      const item = { id: createdAt, createdAt, source: text, digest, completed: digest.tasks.map(() => false) };
+      const item = { id: createdAt, createdAt, source: editorText, digest, completed: digest.tasks.map(() => false) };
       const previous = storageError ? history : loadHistory();
       updateHistory([item, ...previous].slice(0, HISTORY_LIMIT));
       setExpanded(false);
@@ -112,6 +114,7 @@ export function MeetingDigest({ waves, children }: { waves: ReactNode; children:
           currentId={current?.id}
           onSelect={(id) => {
             setExpanded(false);
+            setInputError(null);
             setStatus({ kind: "success", id, archived: true });
           }}
           onDelete={(id) => {
@@ -129,25 +132,21 @@ export function MeetingDigest({ waves, children }: { waves: ReactNode; children:
               <button type="button" className="header-action" aria-expanded={expanded}
                 aria-controls="source" onClick={() => setExpanded(!expanded)}>
                 <FileIcon className="size-4 text-accent max-[380px]:hidden" />
-                Текст встречи
+                {expanded ? "Свернуть" : "Изменить текст"}
                 <ChevronIcon className={`size-4 transition-transform ${expanded ? "rotate-180" : ""}`} />
               </button>
               <button type="button" className="header-action" onClick={() => {
-                if (!keepDraft) handleTextChange("");
-                setStatus({ kind: "idle" });
+                setExpanded(false);
+                handleTextChange("");
               }}>
-                {!keepDraft && <PlusIcon className="size-4 max-[380px]:hidden" />}
-                {keepDraft ? "К черновику" : "Новая встреча"}
+                <PlusIcon className="size-4 max-[380px]:hidden" />
+                Новая встреча
               </button>
             </div>
           )}
           <div id="source" hidden={!!current && !expanded}>
-            {archived ? (
-              <p className="panel max-h-96 overflow-auto text-[15px] leading-relaxed whitespace-pre-wrap wrap-anywhere">{current?.source}</p>
-            ) : (
-              <TranscriptForm text={text} expanded={expanded} inputError={inputError} isLoading={isLoading}
-                onTextChange={handleTextChange} onSubmit={handleSubmit} />
-            )}
+            <TranscriptForm text={editorText} expanded={expanded} inputError={inputError} isLoading={isLoading}
+              onTextChange={handleTextChange} onSubmit={handleSubmit} />
           </div>
           {storageError && (
             <p role="alert" className="mt-4 text-sm text-danger">

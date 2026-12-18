@@ -18,13 +18,13 @@ export function Header({ children }: { children: ReactNode }) {
 
   return (
     <header className="mx-auto flex h-18 max-w-[1320px] items-center justify-between px-3 sm:h-23 sm:px-10 lg:px-16">
-      <div className="flex items-center gap-2 text-lg font-bold tracking-[-0.045em] sm:gap-2.5 sm:text-[21px]">
+      <div className="flex items-center gap-2 text-lg max-[360px]:gap-1 max-[360px]:text-base font-bold tracking-[-0.045em] sm:gap-2.5 sm:text-[21px]">
         <svg aria-hidden="true" viewBox="0 0 36 36" className="size-7 text-accent sm:size-9">
           <path d="M4 15v7M11 10v17M18 4v28M25 8v17M32 14v6" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
         </svg>
         Meeting Digest
       </div>
-      <div className="flex items-center gap-1 sm:gap-5">
+      <div className="flex items-center sm:gap-5">
         {children}
         <button type="button" onClick={() => help.current?.showModal()} className="header-action">
           <HelpIcon className="size-5 sm:size-[18px]" />
@@ -50,7 +50,7 @@ export function Header({ children }: { children: ReactNode }) {
           <li>Вставьте текст встречи или выберите готовый пример.</li>
           <li>Нажмите «Обработать» или Ctrl + Enter (⌘ + Enter на Mac). Текст отправится в DeepSeek для анализа.</li>
           <li>Проверьте резюме и задачи по цитатам. Исполнителей и сроки указываем, если их назвали на встрече.</li>
-          <li>Отмечайте выполненные задачи. Итоги можно скопировать или скачать в формате PDF и Markdown.</li>
+          <li>Отмечайте выполненные задачи. В меню «Скачать» можно скопировать итоги или сохранить их в PDF и Markdown.</li>
         </ol>
         <p className="mt-5 border-t border-line pt-4 text-sm leading-relaxed text-muted">
           Черновик и последние 20 встреч хранятся в этом браузере. Черновик можно очистить в поле ввода,

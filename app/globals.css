@@ -76,7 +76,7 @@ button:focus-visible {
 }
 
 .header-action {
-  @apply min-h-10 min-w-9 justify-center;
+  @apply min-h-11 min-w-11 justify-center;
 }
 
 .intro {
@@ -145,26 +145,39 @@ button:focus-visible {
 }
 
 .editor-tool {
-  min-height: 2rem;
+  min-height: 2.75rem;
 }
 
-.examples-trigger {
-  anchor-name: --examples;
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem .5rem;
+  align-items: start;
 }
 
-.examples-popup {
+.export-trigger {
+  min-width: 9.25rem;
+  anchor-name: --export;
+}
+
+.export-popup {
   @apply fixed m-auto rounded-2xl border border-line bg-panel p-1.5 text-ink shadow-lg;
-  width: min(15rem, 90vw);
+  position-anchor: --export;
+  width: min(13rem, 90vw);
 }
 
 @supports (position-area: bottom) {
-  .examples-popup {
-    position-anchor: --examples;
+  .export-popup {
     position-area: bottom span-left;
     position-try-fallbacks: flip-block;
     margin: 0.5rem 0;
     justify-self: end;
   }
+}
+
+@media (width < 40rem) {
+  .export-trigger { min-width: 8.25rem; padding-inline: .5rem; font-size: .8125rem; }
+  .source-bar .header-action { font-size: .8125rem; }
 }
 
 .primary-button {
@@ -211,15 +224,6 @@ button:focus-visible {
     margin-top: 1rem;
     min-height: 9rem;
   }
-}
-
-.export-trigger {
-  anchor-name: --export;
-}
-
-.export-popup {
-  position-anchor: --export;
-  width: min(13rem, 90vw);
 }
 
 html:has(dialog[open]) {
@@ -273,7 +277,7 @@ html:has(dialog[open]) {
   }
 
   .drawer[open] { animation: slide-in .24s ease-out; }
-  dialog.panel[open], .examples-popup:popover-open, .peer:checked + .task-box svg {
+  dialog.panel[open], .export-popup:popover-open, .peer:checked + .task-box svg {
     animation: pop-in .16s ease-out;
   }
 

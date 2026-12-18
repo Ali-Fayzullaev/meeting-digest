@@ -1,6 +1,5 @@
-import { digestToText, NO_TASKS_TEXT } from "@/lib/digest-text";
+import { NO_TASKS_TEXT } from "@/lib/digest-text";
 import { meetingDate, type Meeting } from "@/lib/history";
-import { CopyButton } from "./CopyButton";
 import { ExportMenu } from "./ExportMenu";
 import { CalendarIcon, CheckIcon, FileIcon, TasksIcon, UserIcon } from "./icons";
 
@@ -17,18 +16,16 @@ export function DigestResult({ meeting, onToggle }: { meeting: Meeting; onToggle
 
   return (
     <div className="space-y-5 wrap-anywhere motion-safe:animate-fade-up">
-      <section aria-labelledby="summary-heading" className="panel">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 id="summary-heading" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <FileIcon className="size-[22px] text-accent max-[380px]:hidden" />
-              Резюме встречи
-            </h2>
-            <time dateTime={meeting.createdAt} className="mt-1 block text-xs text-muted">{meetingDate(meeting)}</time>
-          </div>
-          <ExportMenu meeting={meeting} />
+      <section aria-labelledby="summary-heading" className="panel summary">
+        <div className="min-w-0">
+          <h2 id="summary-heading" className="flex items-center gap-2 text-base font-semibold tracking-tight sm:text-lg">
+            <FileIcon className="size-[22px] text-accent max-[480px]:hidden" />
+            Резюме встречи
+          </h2>
+          <time dateTime={meeting.createdAt} className="mt-1 block text-xs text-muted">{meetingDate(meeting)}</time>
         </div>
-        <p className="mt-4 text-[15px] leading-relaxed whitespace-pre-line text-secondary">{digest.summary}</p>
+        <ExportMenu meeting={meeting} />
+        <p className="col-span-full text-[15px] leading-relaxed whitespace-pre-line text-secondary">{digest.summary}</p>
       </section>
 
       <section aria-labelledby="tasks-heading" className="panel">
@@ -53,7 +50,7 @@ export function DigestResult({ meeting, onToggle }: { meeting: Meeting; onToggle
           <ol className="mt-5 divide-y divide-line">
             {digest.tasks.map((task, index) => (
               <li key={index} className="py-4 first:pt-0 last:pb-0">
-                <label className="flex cursor-pointer items-start gap-3">
+                <label className="-my-2.5 flex min-h-11 cursor-pointer items-start gap-3 py-2.5">
                   <input type="checkbox" checked={completed[index]} onChange={() => onToggle(index)} className="peer sr-only" />
                   <span className="task-box"><CheckIcon className="size-3.5" /></span>
                   <span className="text-[15px] leading-relaxed font-medium peer-checked:text-muted peer-checked:line-through">
@@ -92,11 +89,6 @@ export function DigestResult({ meeting, onToggle }: { meeting: Meeting; onToggle
           </ol>
         )}
       </section>
-
-      <div className="grid gap-2 sm:flex sm:justify-end">
-        <CopyButton label="Скопировать результат" getText={() => digestToText(digest, { includeQuotes: true, completed })} />
-        <CopyButton label="Скопировать как список" getText={() => digestToText(digest, { completed })} />
-      </div>
     </div>
   );
 }

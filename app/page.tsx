@@ -14,8 +14,8 @@ export default function Home() {
             </svg>
           </span>
         </h1>
-        <p className="mx-auto max-w-[560px] text-pretty text-muted">
-          Вставьте расшифровку встречи и получите краткое резюме и&nbsp;список задач с&nbsp;исполнителями и&nbsp;сроками.
+        <p className="mx-auto max-w-[660px] text-pretty text-muted">
+          Вставьте расшифровку встречи и получите краткое резюме и список задач. Исполнителя и срок покажем, только если их назвали на встрече.
         </p>
       </div>
     </MeetingDigest>

@@ -65,15 +65,15 @@ export function HistoryDrawer({ meetings, disabled, currentId, onSelect, onDelet
                   </span>
                 </button>
                 <button type="button" aria-label="Удалить встречу" onClick={() => setPending(meeting.id)}
-                  className="rounded-lg p-2 text-muted hover:bg-soft hover:text-danger">
+                  className="rounded-lg p-3.5 text-muted hover:bg-soft hover:text-danger">
                   <TrashIcon className="size-4" />
                 </button>
               </div>
               {pending === meeting.id && (
                 <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3 text-sm">
                   <span className="mr-auto">Удалить запись?</span>
-                  <button type="button" onClick={() => setPending(null)}>Отмена</button>
-                  <button type="button" className="font-semibold text-danger" onClick={() => {
+                  <button type="button" className="min-h-11" onClick={() => setPending(null)}>Отмена</button>
+                  <button type="button" className="min-h-11 font-semibold text-danger" onClick={() => {
                     setPending(null);
                     onDelete(meeting.id);
                   }}>Удалить</button>

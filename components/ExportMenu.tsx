@@ -1,18 +1,38 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { digestToText } from "@/lib/digest-text";
 import { digestToMarkdown } from "@/lib/digest-markdown";
 import { downloadPdf } from "@/lib/digest-pdf";
 import type { Meeting } from "@/lib/history";
 import { secondaryButton } from "./button-styles";
-import { ChevronIcon, DownloadIcon, SpinnerIcon } from "./icons";
+import { CheckIcon, ChevronIcon, CopyIcon, DownloadIcon, SpinnerIcon } from "./icons";
 
 export function ExportMenu({ meeting }: { meeting: Meeting }) {
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const reset = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const menu = useRef<HTMLDivElement>(null);
+
+  useEffect(() => () => clearTimeout(reset.current), []);
+
+  async function copy() {
+    menu.current?.hidePopover();
+    setError("");
+    try {
+      await navigator.clipboard.writeText(digestToText(meeting.digest, { completed: meeting.completed }));
+      setCopied(true);
+      clearTimeout(reset.current);
+      reset.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      setError("Не удалось скопировать. Проверьте доступ к буферу обмена.");
+    }
+  }
 
   async function download(format: "pdf" | "md") {
     menu.current?.hidePopover();
-    setFailed(false);
+    setError("");
+    setCopied(false);
     setBusy(true);
     const name = `meeting-${meeting.createdAt.slice(0, 16).replace(/[:T]/g, "-")}.${format}`;
     try {
@@ -26,29 +46,35 @@ export function ExportMenu({ meeting }: { meeting: Meeting }) {
         setTimeout(() => URL.revokeObjectURL(link.href), 10000);
       }
     } catch {
-      setFailed(true);
+      setError("Ошибка экспорта. Повторите попытку.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div>
+    <div className="export-menu">
       <button type="button" popoverTarget="export" className={`${secondaryButton} export-trigger`} disabled={busy}>
-        {busy ? <SpinnerIcon className="size-4" /> : <DownloadIcon className="size-4" />}
-        <span className="sr-only sm:not-sr-only">{busy ? "Готовим PDF" : "Скачать"}</span>
-        <ChevronIcon className="size-4" />
+        {copied ? <CheckIcon className="size-4 text-strong" /> :
+          busy ? <SpinnerIcon className="size-4" /> : <DownloadIcon className="size-4" />}
+        <span aria-live="polite">{copied ? "Скопировано" : busy ? "Готовим PDF" : "Скачать"}</span>
+        {!copied && <ChevronIcon className="size-4" />}
       </button>
-      <div popover="auto" ref={menu} id="export" className="examples-popup export-popup" role="group" aria-label="Скачать итоги">
+      <div popover="auto" ref={menu} id="export" className="export-popup" role="group" aria-label="Скачать итоги">
+        <button type="button" onClick={copy}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-soft">
+          <span className="grid h-6 w-10 place-items-center rounded bg-tint text-strong"><CopyIcon className="size-4" /></span>
+          Скопировать
+        </button>
         {(["pdf", "md"] as const).map((format) => (
           <button type="button" key={format} onClick={() => download(format)}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-soft">
-            <span className="w-10 rounded bg-tint py-1 text-xs font-semibold text-strong">.{format}</span>
-            {format === "md" ? "Markdown" : "Документ PDF"}
+            <span aria-hidden="true" className="w-10 rounded bg-tint py-1 text-xs font-semibold text-strong">.{format}</span>
+            {format === "md" ? "Markdown" : "PDF"}
           </button>
         ))}
       </div>
-      {failed && <p role="alert" className="mt-2 max-w-32 text-xs text-danger">Ошибка экспорта. Повторите попытку.</p>}
+      {error && <p role="alert" className="mt-2 max-w-32 text-xs text-danger">{error}</p>}
     </div>
   );
 }

@@ -22,7 +22,7 @@ const MAX_TEXTAREA_HEIGHT = 400;
 
 export function TranscriptForm({ text, inputError, isLoading, expanded, onTextChange, onSubmit }: Props) {
   const [pasteError, setPasteError] = useState("");
-  const examples = useRef<HTMLDivElement>(null);
+  const [showExamples, setShowExamples] = useState(false);
   const isTooLong = text.length > MAX_TRANSCRIPT_LENGTH;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -83,29 +83,31 @@ export function TranscriptForm({ text, inputError, isLoading, expanded, onTextCh
         <button
           type="button"
           disabled={isLoading}
-          popoverTarget="examples"
+          aria-controls="examples"
+          aria-expanded={showExamples}
+          onClick={() => setShowExamples(!showExamples)}
           className={`${secondaryButton} examples-trigger`}
         >
           <span className="sm:hidden">Пример</span>
           <span className="hidden sm:inline">Вставить пример</span>
-          <ChevronIcon className="size-4" />
+          <ChevronIcon className={`size-4 motion-safe:transition-transform ${showExamples ? "rotate-180" : ""}`} />
         </button>
-        <div id="examples" popover="auto" ref={examples} className="examples-popup" role="group" aria-label="Примеры встреч">
-          {EXAMPLES.map((example) => (
-            <button
-              key={example.label}
-              type="button"
-              onClick={() => {
-                examples.current?.hidePopover();
-                replaceText(example.text);
-              }}
-              disabled={isLoading}
-              className="block w-full rounded-lg px-3 py-2.5 text-left text-sm hover:bg-soft"
-            >
-              {example.label}
-            </button>
-          ))}
-        </div>
+      </div>
+      <div id="examples" hidden={!showExamples} className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Примеры встреч">
+        {EXAMPLES.map((example) => (
+          <button
+            key={example.label}
+            type="button"
+            onClick={() => {
+              setShowExamples(false);
+              replaceText(example.text);
+            }}
+            disabled={isLoading}
+            className="min-h-11 rounded-full border border-line bg-soft px-3 py-2 text-sm font-medium text-secondary hover:bg-tint hover:text-strong disabled:opacity-50"
+          >
+            {example.label}
+          </button>
+        ))}
       </div>
 
       <textarea
